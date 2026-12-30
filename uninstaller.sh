@@ -28,6 +28,11 @@ ok()   { printf '%s✔%s %s%s%s\n' "$GREEN" "$RESET" "$BOLD" "$1" "$RESET"; }
 info() { printf '%s➜%s %s%s%s\n' "$CYAN" "$RESET" "$BOLD" "$1" "$RESET"; }
 bad()  { printf '%s✘ %s%s\n' "$RED" "$1" "$RESET" >&2; exit 1; }
 
+if ! ( : </dev/tty ) 2>/dev/null; then
+  printf '✘ This script needs an interactive terminal.\n' >&2
+  exit 1
+fi
+
 need() {
   command -v "$1" >/dev/null 2>&1 || bad "Missing command: $1"
 }
@@ -49,12 +54,13 @@ remove_app() {
 
 ROBLOX_APP="/Applications/Roblox.app"
 MACSPLOIT_APP="/Applications/MacSploit.app"
+MACSPLOIT_DATA="$HOME/Library/Application Support/MacSploit"
 
 has_roblox() { [[ -d "$ROBLOX_APP" ]]; }
 
-has_macsploit() {
-  [[ -d "$MACSPLOIT_APP" || -d "$HOME/Library/Application Support/MacSploit" ]]
-}
+has_macsploit() { [[ -d "$MACSPLOIT_APP" ]]; }
+
+has_macsploit_data() { [[ -d "$MACSPLOIT_DATA" ]]; }
 
 is_injected() {
   has_roblox || return 1
@@ -77,6 +83,7 @@ status_line() {
 check_status() {
   step "Status"
   status_line "MacSploit Installed" has_macsploit
+  status_line "MacSploit Data Kept" has_macsploit_data
   status_line "Roblox Installed" has_roblox
   status_line "MacSploit Injected" is_injected
   status_line "Admin Account" is_admin
@@ -94,7 +101,7 @@ get_admin() {
 }
 
 install_macsploit() {
-  local url
+  local url tmp
   step "Installing MacSploit"
 
   if is_admin; then
@@ -112,8 +119,21 @@ install_macsploit() {
     }
   fi
 
+  tmp="$(mktemp -d)"
+  step "Downloading installer"
+  if ! curl --fail --silent --show-error --location -o "$tmp/install.sh" "$url"; then
+    rm -rf "$tmp"
+    bad "Could not download the installer."
+  fi
+  [[ -s "$tmp/install.sh" ]] || { rm -rf "$tmp"; bad "Downloaded installer is empty."; }
+  ok "Installer downloaded"
+
   step "Running installer"
-  ( cd "$HOME" && curl -s "$url" | bash </dev/tty ) || bad "MacSploit installation failed."
+  if ! ( cd "$HOME" && bash "$tmp/install.sh" </dev/tty ); then
+    rm -rf "$tmp"
+    bad "MacSploit installation failed."
+  fi
+  rm -rf "$tmp"
   ok "MacSploit installer finished"
 }
 
@@ -121,10 +141,10 @@ delete_macsploit() {
   step "Deleting MacSploit"
   pkill -x MacSploit || true
   remove_app "$MACSPLOIT_APP"
-  remove_path "$HOME/Library/Application Support/MacSploit"
-  remove_path "$HOME/Library/Saved Application State/com.macsploit.*"
-  remove_path "$HOME/Library/Preferences/com.macsploit.*"
-  ok "MacSploit files deleted"
+  ok "MacSploit.app deleted"
+  if has_macsploit_data; then
+    info "Kept MacSploit data, scripts and preferences"
+  fi
 }
 
 delete_roblox() {
@@ -197,7 +217,6 @@ while true; do
   echo "  2) Remove everything and reinstall Roblox"
   echo "  3) Delete Roblox"
   echo "  4) Delete (only) MacSploit"
-  echo "  5) Check status"
   echo "  0) Exit"
   option=""
   read -r -p "Choose an option: " option </dev/tty || break
@@ -209,7 +228,7 @@ while true; do
       install_macsploit
       ;;
     2)
-      if confirm "This deletes MacSploit and Roblox (including settings), then installs a fresh Roblox."; then
+      if confirm "This deletes the MacSploit app and Roblox (including settings), then installs a fresh Roblox. MacSploit data is kept."; then
         get_admin
         reinstall_roblox
         printf '\n%sUninstall complete.%s\n' "$BOLD$GREEN" "$RESET"
@@ -226,7 +245,7 @@ while true; do
       fi
       ;;
     4)
-      if confirm "This deletes MacSploit and keeps Roblox as it is."; then
+      if confirm "This deletes the MacSploit app only. Your data, scripts and preferences are kept."; then
         get_admin
         injected=0
         is_injected && injected=1
@@ -238,9 +257,8 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    5) check_status ;;
     0) clear; break ;;
-    *) info "Please choose 0-5"; continue ;;
+    *) info "Please choose 0-4"; continue ;;
   esac
 
   echo
