@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
+
 printf '\n\033[1;34m=[ MacSploit Manager ]=\033[0m\n'
 printf '\033[1;36mDeveloped by Flawless\033[0m\n'
 
 set -Eeuo pipefail
-
-{
 
 VERSION_API="https://clientsettingscdn.roblox.com/v2/client-version/MacPlayer"
 CDN="https://setup.rbxcdn.com/mac"
@@ -26,19 +25,17 @@ cleanup() {
   [[ -z "$WORK" ]] || rm -rf "$WORK"
 }
 trap cleanup EXIT
-trap 'printf "%s✘ Something went wrong on line %s%s\n' "$RED" "$LINENO" "$RESET" >&2' ERR
+trap 'printf "%s✘ Something went wrong on line %s%s\n" "$RED" "$LINENO" "$RESET" >&2' ERR
 
 step() { printf '\n%s==> %s%s\n' "$BOLD$CYAN" "$1" "$RESET"; }
 ok()   { printf '%s✔%s %s%s%s\n' "$GREEN" "$RESET" "$BOLD" "$1" "$RESET"; }
 info() { printf '%s➜%s %s%s%s\n' "$CYAN" "$RESET" "$BOLD" "$1" "$RESET"; }
 bad()  { printf '%s✘ %s%s\n' "$RED" "$1" "$RESET" >&2; exit 1; }
 
-# Escape sequences instead of clear(1) so it works whatever TERM says.
-# 3J also drops the scrollback so old menus can't pile up.
 cls() { printf '\033[H\033[2J\033[3J'; }
 
 if ! ( : </dev/tty ) 2>/dev/null; then
-  printf '✘ This script needs an interactive terminal.\n'
+  printf '✘ This script needs an interactive terminal.\n' >&2
   exit 1
 fi
 
@@ -281,4 +278,3 @@ done
 printf '\n%sDone. Run this again any time with:%s\n' "$BOLD" "$RESET"
 printf '  curl -fsSL https://raw.githubusercontent.com/killxistcool/macsploit-tools/main/uninstaller.sh -o /tmp/m.sh && bash /tmp/m.sh\n\n'
 exit 0
-}
