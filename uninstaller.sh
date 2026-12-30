@@ -23,12 +23,16 @@ cleanup() {
   [[ -z "$WORK" ]] || rm -rf "$WORK"
 }
 trap cleanup EXIT
-trap 'printf "%s✘ Something went wrong on line %s%s\n" "$RED" "$LINENO" "$RESET" >&2' ERR
+trap 'printf "%s✘ Something went wrong on line %s%s\n' "$RED" "$LINENO" "$RESET" >&2' ERR
 
 step() { printf '\n%s==> %s%s\n' "$BOLD$CYAN" "$1" "$RESET"; }
 ok()   { printf '%s✔%s %s%s%s\n' "$GREEN" "$RESET" "$BOLD" "$1" "$RESET"; }
 info() { printf '%s➜%s %s%s%s\n' "$CYAN" "$RESET" "$BOLD" "$1" "$RESET"; }
 bad()  { printf '%s✘ %s%s\n' "$RED" "$1" "$RESET" >&2; exit 1; }
+
+# Escape sequences instead of clear(1) so it works whatever TERM says.
+# 3J also drops the scrollback so old menus can't pile up.
+cls() { printf '\033[H\033[2J\033[3J'; }
 
 if ! ( : </dev/tty ) 2>/dev/null; then
   printf '✘ This script needs an interactive terminal.\n' >&2
@@ -204,21 +208,20 @@ reinstall_roblox() {
   fi
 }
 
-clear
-printf '\n%s=[ MacSploit Manager ]=%s\n' "$BOLD$BLUE" "$RESET"
-printf '%sDeveloped by Flawless%s\n' "$BOLD$CYAN" "$RESET"
-
 need curl
 need ditto
 need open
 need pkill
 need mktemp
-need clear
 need id
 
-check_status
-
 while true; do
+  cls
+  printf '\n%s=[ MacSploit Manager ]=%s\n' "$BOLD$BLUE" "$RESET"
+  printf '%sDeveloped by Flawless%s\n' "$BOLD$CYAN" "$RESET"
+
+  check_status
+
   step "Menu"
   echo "  1) Install MacSploit"
   echo "  2) Remove everything and reinstall Roblox"
@@ -228,7 +231,7 @@ while true; do
   option=""
   read -r -p "Choose an option: " option </dev/tty || break
 
-  clear
+  cls
 
   case "$option" in
     1)
@@ -264,7 +267,7 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    0) clear; break ;;
+    0) cls; break ;;
     *) info "Please choose 0-4"; continue ;;
   esac
 
