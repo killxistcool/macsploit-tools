@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+printf '\n\033[1;34m=[ MacSploit Manager ]=\033[0m\n'
+printf '\033[1;36mDeveloped by Flawless\033[0m\n'
+
 set -Eeuo pipefail
 
 {
@@ -35,7 +38,7 @@ bad()  { printf '%s✘ %s%s\n' "$RED" "$1" "$RESET" >&2; exit 1; }
 cls() { printf '\033[H\033[2J\033[3J'; }
 
 if ! ( : </dev/tty ) 2>/dev/null; then
-  printf '✘ This script needs an interactive terminal.\n' >&2
+  printf '✘ This script needs an interactive terminal.\n'
   exit 1
 fi
 
@@ -275,5 +278,7 @@ while true; do
   read -r -p "Press Enter to go back to the menu..." _ </dev/tty || break
 done
 
+printf '\n%sDone. Run this again any time with:%s\n' "$BOLD" "$RESET"
+printf '  curl -fsSL https://raw.githubusercontent.com/killxistcool/macsploit-tools/main/uninstaller.sh -o /tmp/m.sh && bash /tmp/m.sh\n\n'
 exit 0
 }
