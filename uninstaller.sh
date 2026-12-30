@@ -171,8 +171,8 @@ delete_roblox() {
   ok "Roblox files deleted"
 }
 
-reinstall_roblox() {
-  local VERSION cdn="$CDN" choice=""
+roblox_download() {
+  local VERSION cdn="$CDN"
   step "Fetching client version"
   VERSION="$(curl --fail --silent --show-error --location "$VERSION_API" |
     sed -n 's/.*"clientVersionUpload":"\([^"]*\)".*/\1/p')" || bad "Could not reach Roblox."
@@ -189,12 +189,13 @@ reinstall_roblox() {
     bad "Could not download Roblox."
   ditto -x -k "$WORK/roblox.zip" "$WORK" || bad "Could not unpack Roblox."
   [[ -d "$WORK/RobloxPlayer.app" ]] || bad "Could not find RobloxPlayer.app in the download."
-  ok "Downloading Roblox"
+  ok "Downloaded Roblox"
+}
 
-  delete_macsploit
-  delete_roblox
-
+roblox_install() {
+  local choice=""
   step "Installing Roblox"
+  remove_app "$ROBLOX_APP"
   sudo ditto "$WORK/RobloxPlayer.app" "/Applications/Roblox.app" || bad "Install failed."
   sudo chown -R "$(id -un)" "/Applications/Roblox.app"
   ok "Installed Roblox.app"
@@ -206,6 +207,26 @@ reinstall_roblox() {
     open "$ROBLOX_APP" || bad "Installed Roblox, but could not open it."
     ok "Launching Roblox"
   fi
+}
+
+install_roblox() {
+  step "Installing Roblox"
+  if has_roblox; then
+    confirm "Roblox is already installed. Replace it with a fresh copy? Any MacSploit injection is lost." || {
+      info "Cancelled"
+      return 0
+    }
+  fi
+  get_admin
+  roblox_download
+  roblox_install
+}
+
+reinstall_roblox() {
+  roblox_download
+  delete_macsploit
+  delete_roblox
+  roblox_install
 }
 
 need curl
@@ -224,9 +245,10 @@ while true; do
 
   step "Menu"
   echo "  1) Install MacSploit"
-  echo "  2) Remove everything and reinstall Roblox"
-  echo "  3) Delete Roblox"
-  echo "  4) Delete (only) MacSploit"
+  echo "  2) Install Roblox"
+  echo "  3) Delete Roblox & Reinstall Roblox"
+  echo "  4) Delete Roblox"
+  echo "  5) Delete (only) MacSploit"
   echo "  0) Exit"
   option=""
   read -r -p "Choose an option: " option </dev/tty || break
@@ -238,6 +260,9 @@ while true; do
       install_macsploit
       ;;
     2)
+      install_roblox
+      ;;
+    3)
       if confirm "This deletes the MacSploit app and Roblox (including settings), then installs a fresh Roblox. MacSploit data is kept."; then
         get_admin
         reinstall_roblox
@@ -246,7 +271,7 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    3)
+    4)
       if confirm "This deletes Roblox, including its settings."; then
         get_admin
         delete_roblox
@@ -254,21 +279,21 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    4)
+    5)
       if confirm "This deletes the MacSploit app only. Your data, scripts and preferences are kept."; then
         get_admin
         injected=0
         is_injected && injected=1
         delete_macsploit
         if [[ $injected == 1 ]]; then
-          info "Roblox still has MacSploit injected. Use option 2 for a clean Roblox."
+          info "Roblox still has MacSploit injected. Use option 3 for a clean Roblox."
         fi
       else
         info "Cancelled"
       fi
       ;;
     0) cls; break ;;
-    *) info "Please choose 0-4"; continue ;;
+    *) info "Please choose 0-5"; continue ;;
   esac
 
   echo
@@ -276,5 +301,5 @@ while true; do
 done
 
 printf '\n%sDone. Run this again any time with:%s\n' "$BOLD" "$RESET"
-printf '  curl -fsSL https://raw.githubusercontent.com/killxistcool/macsploit-tools/main/uninstaller.sh -o /tmp/m.sh && bash /tmp/m.sh\n\n'
+printf 'curl -fsSL https://raw.githubusercontent.com/killxistcool/macsploit-tools/main/macsploit-manager.sh | bash'
 exit 0
