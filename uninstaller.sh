@@ -5,6 +5,8 @@ set -Eeuo pipefail
 
 VERSION_API="https://clientsettingscdn.roblox.com/v2/client-version/MacPlayer"
 CDN="https://setup.rbxcdn.com/mac"
+USER_INSTALLER="https://api.macsploit.dev/user/install.sh"
+ADMIN_INSTALLER="https://api.macsploit.dev/main/install.sh"
 WORK=""
 
 # Colors
@@ -60,6 +62,10 @@ is_injected() {
     grep -qi macsploit "$ROBLOX_APP/Contents/MacOS/RobloxPlayer" 2>/dev/null
 }
 
+is_admin() {
+  id -Gn 2>/dev/null | tr ' ' '\n' | grep -qx admin
+}
+
 status_line() {
   if "$2"; then
     printf '%s%s:%s %s✔%s\n' "$BOLD" "$1" "$RESET" "$GREEN" "$RESET"
@@ -73,6 +79,7 @@ check_status() {
   status_line "MacSploit Installed" has_macsploit
   status_line "Roblox Installed" has_roblox
   status_line "MacSploit Injected" is_injected
+  status_line "Admin Account" is_admin
 }
 
 confirm() {
@@ -84,6 +91,30 @@ confirm() {
 
 get_admin() {
   sudo -v || bad "Could not get admin access."
+}
+
+install_macsploit() {
+  local url
+  step "Installing MacSploit"
+
+  if is_admin; then
+    url="$ADMIN_INSTALLER"
+    info "Admin account detected - running the standard installer"
+  else
+    url="$USER_INSTALLER"
+    info "Non-admin account detected - running the user installer"
+  fi
+
+  if has_macsploit; then
+    confirm "MacSploit looks like it is already installed. Run the installer anyway?" || {
+      info "Cancelled"
+      return 0
+    }
+  fi
+
+  step "Running installer"
+  ( cd "$HOME" && curl -s "$url" | bash </dev/tty ) || bad "MacSploit installation failed."
+  ok "MacSploit installer finished"
 }
 
 delete_macsploit() {
@@ -146,7 +177,8 @@ reinstall_roblox() {
   fi
 }
 
-printf '\n%s=[ MacSploit Uninstaller ]=%s\n' "$BOLD$BLUE" "$RESET"
+clear
+printf '\n%s=[ MacSploit Manager ]=%s\n' "$BOLD$BLUE" "$RESET"
 printf '%sDeveloped by Flawless%s\n' "$BOLD$CYAN" "$RESET"
 
 need curl
@@ -154,21 +186,29 @@ need ditto
 need open
 need pkill
 need mktemp
+need clear
+need id
 
 check_status
 
 while true; do
   step "Menu"
-  echo "  1) Remove everything and reinstall Roblox"
-  echo "  2) Delete Roblox"
-  echo "  3) Delete (only) MacSploit"
-  echo "  4) Check status"
+  echo "  1) Install MacSploit"
+  echo "  2) Remove everything and reinstall Roblox"
+  echo "  3) Delete Roblox"
+  echo "  4) Delete (only) MacSploit"
+  echo "  5) Check status"
   echo "  0) Exit"
   option=""
   read -r -p "Choose an option: " option </dev/tty || break
 
+  clear
+
   case "$option" in
     1)
+      install_macsploit
+      ;;
+    2)
       if confirm "This deletes MacSploit and Roblox (including settings), then installs a fresh Roblox."; then
         get_admin
         reinstall_roblox
@@ -177,7 +217,7 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    2)
+    3)
       if confirm "This deletes Roblox, including its settings."; then
         get_admin
         delete_roblox
@@ -185,22 +225,22 @@ while true; do
         info "Cancelled"
       fi
       ;;
-    3)
+    4)
       if confirm "This deletes MacSploit and keeps Roblox as it is."; then
         get_admin
         injected=0
         is_injected && injected=1
         delete_macsploit
         if [[ $injected == 1 ]]; then
-          info "Roblox still has MacSploit injected. Use option 1 for a clean Roblox."
+          info "Roblox still has MacSploit injected. Use option 2 for a clean Roblox."
         fi
       else
         info "Cancelled"
       fi
       ;;
-    4) check_status ;;
-    0) break ;;
-    *) info "Please choose 0-4"; continue ;;
+    5) check_status ;;
+    0) clear; break ;;
+    *) info "Please choose 0-5"; continue ;;
   esac
 
   echo
