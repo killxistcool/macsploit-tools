@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+{
+
 VERSION_API="https://clientsettingscdn.roblox.com/v2/client-version/MacPlayer"
 CDN="https://setup.rbxcdn.com/mac"
 WORK=""
@@ -60,23 +62,23 @@ is_injected() {
 
 status_line() {
   if "$2"; then
-    printf '%s✔%s %s%s: yes%s\n' "$GREEN" "$RESET" "$BOLD" "$1" "$RESET"
+    printf '%s%s:%s %s✔%s\n' "$BOLD" "$1" "$RESET" "$GREEN" "$RESET"
   else
-    printf '%s✘%s %s%s: no%s\n' "$RED" "$RESET" "$BOLD" "$1" "$RESET"
+    printf '%s%s:%s %s✘%s\n' "$BOLD" "$1" "$RESET" "$RED" "$RESET"
   fi
 }
 
 check_status() {
   step "Status"
-  status_line "MacSploit installed" has_macsploit
-  status_line "Roblox installed" has_roblox
-  status_line "MacSploit injected" is_injected
+  status_line "MacSploit Installed" has_macsploit
+  status_line "Roblox Installed" has_roblox
+  status_line "MacSploit Injected" is_injected
 }
 
 confirm() {
   local answer=""
   printf '\n%s%s%s\n' "$BOLD" "$1" "$RESET"
-  read -r -p "Are you sure? (y/n) " answer || true
+  read -r -p "Are you sure? (y/n) " answer </dev/tty || true
   [[ "$answer" =~ ^[Yy]$ ]]
 }
 
@@ -137,7 +139,7 @@ reinstall_roblox() {
   rm -rf "$WORK"
   WORK=""
 
-  read -r -p "Open Roblox now? (y/N) " choice || true
+  read -r -p "Open Roblox now? (y/N) " choice </dev/tty || true
   if [[ "$choice" =~ ^[Yy]$ ]]; then
     open "$ROBLOX_APP" || bad "Installed Roblox, but could not open it."
     ok "Launching Roblox"
@@ -163,7 +165,7 @@ while true; do
   echo "  4) Check status"
   echo "  0) Exit"
   option=""
-  read -r -p "Choose an option: " option || break
+  read -r -p "Choose an option: " option </dev/tty || break
 
   case "$option" in
     1)
@@ -202,5 +204,8 @@ while true; do
   esac
 
   echo
-  read -r -p "Press Enter to go back..." _ || break
+  read -r -p "Press Enter to go back to the menu..." _ </dev/tty || break
 done
+
+exit 0
+}
