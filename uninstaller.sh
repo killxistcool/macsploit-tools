@@ -17,6 +17,8 @@ GREEN=$'\033[32m'
 BLUE=$'\033[34m'
 CYAN=$'\033[36m'
 
+export BASH_SILENCE_DEPRECATION_WARNING=1
+
 cleanup() {
   [[ -z "$WORK" ]] || rm -rf "$WORK"
 }
@@ -121,15 +123,20 @@ install_macsploit() {
 
   tmp="$(mktemp -d)"
   step "Downloading installer"
-  if ! curl --fail --silent --show-error --location -o "$tmp/install.sh" "$url"; then
+  if ! curl --fail --silent --show-error --location \
+      --connect-timeout 15 --retry 2 --retry-connrefused \
+      -o "$tmp/install.sh" "$url"; then
     rm -rf "$tmp"
-    bad "Could not download the installer."
+    bad "Could not download the installer. Check your connection or DNS - a VPN is a known workaround."
   fi
-  [[ -s "$tmp/install.sh" ]] || { rm -rf "$tmp"; bad "Downloaded installer is empty."; }
+  [[ "$(head -c 2 "$tmp/install.sh")" == "#!" ]] || {
+    rm -rf "$tmp"
+    bad "Downloaded installer is not a script. Check your connection or DNS - a VPN is a known workaround."
+  }
   ok "Installer downloaded"
 
   step "Running installer"
-  if ! ( cd "$HOME" && bash "$tmp/install.sh" </dev/tty ); then
+  if ! ( cd "$HOME" && bash --noprofile --norc "$tmp/install.sh" </dev/tty ); then
     rm -rf "$tmp"
     bad "MacSploit installation failed."
   fi
